@@ -3,7 +3,7 @@ import "./globals.css";
 import { MotionProvider } from "@/components/MotionProvider";
 
 export const metadata: Metadata = {
-  title: "شادی کا دعوت نامہ — زویا و عاریش",
+  title: "شادی کا دعوت نامہ — عائشہ حبیب و محمد نبیل",
   description: "ایک باوقار اور پُرخلوص ڈیجیٹل شادی کا دعوت نامہ",
 };
 

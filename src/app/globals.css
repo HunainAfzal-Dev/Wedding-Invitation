@@ -61,14 +61,28 @@
   font-family: var(--font-ui), var(--font-urdu-body), sans-serif;
 }
 
-.text-ivory-muted {
-  color: rgba(245, 239, 230, 0.72);
+/* Subtle luxury card backdrop pattern using only champagne gold at low opacity */
+.card-backdrop-pattern {
+  background-color: #0d0b0a;
+  background-image:
+    radial-gradient(
+      ellipse 80% 50% at 50% 0%,
+      rgba(201, 168, 106, 0.08),
+      transparent 70%
+    ),
+    radial-gradient(
+      ellipse 70% 45% at 50% 100%,
+      rgba(201, 168, 106, 0.05),
+      transparent 70%
+    ),
+    radial-gradient(rgba(201, 168, 106, 0.06) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 28px 28px;
 }
 
-.border-gold-subtle {
-  border-color: rgba(201, 168, 106, 0.22);
-}
-
-.border-gold-strong {
-  border-color: rgba(201, 168, 106, 0.52);
+.luxury-card-frame {
+  background-color: #171412;
+  box-shadow:
+    0 30px 90px rgba(0, 0, 0, 0.85),
+    0 0 0 1px rgba(201, 168, 106, 0.24),
+    inset 0 0 80px rgba(13, 11, 10, 0.65);
 }

@@ -11,6 +11,7 @@ import {
 } from "@/lib/wedding-service";
 import { AmbientParticles } from "../AmbientParticles";
 import { DraggableRopeReveal } from "./DraggableRopeReveal";
+import { LuxuryCardCanvas } from "./LuxuryCardCanvas";
 import { NameEntryScreen } from "./NameEntryScreen";
 import { UrduEventsSection } from "./UrduEventsSection";
 import { UrduFooter } from "./UrduFooter";
@@ -80,21 +81,23 @@ export function WeddingInvitationApp({
             animate={{ opacity: 1 }}
             transition={{ duration: 0.6 }}
           >
-            <UrduHeroSection
-              guestName={guestName}
-              couple={config.couple}
-              onChangeGuestName={handleChangeName}
-            />
-
-            <main>
-              <UrduStorySection story={config.story} />
-              <UrduEventsSection
-                events={config.events}
-                monogram={config.couple.monogram}
+            <LuxuryCardCanvas>
+              <UrduHeroSection
+                guestName={guestName}
+                couple={config.couple}
+                onChangeGuestName={handleChangeName}
               />
-            </main>
 
-            <UrduFooter couple={config.couple} />
+              <main>
+                <UrduStorySection story={config.story} />
+                <UrduEventsSection
+                  events={config.events}
+                  monogram={config.couple.monogram}
+                />
+              </main>
+
+              <UrduFooter couple={config.couple} />
+            </LuxuryCardCanvas>
           </motion.div>
 
           <AnimatePresence>
