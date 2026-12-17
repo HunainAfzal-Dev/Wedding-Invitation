@@ -7,7 +7,7 @@ import { MonogramCrest } from "../MonogramCrest";
 
 export function UrduFooter({ couple }: { couple: CoupleDetails }) {
   return (
-    <footer className="border-t border-[#C9A86A]/15 py-10 sm:py-12 px-5 sm:px-10">
+    <footer className="border-t border-[#C9A25B]/18 py-11 sm:py-14 px-6 sm:px-12">
       <div className="flex flex-col items-center text-center">
         <MonogramCrest monogram={couple.monogram} size="sm" />
         <p className="font-urdu-display mt-3 text-2xl text-[#F5EFE6]">

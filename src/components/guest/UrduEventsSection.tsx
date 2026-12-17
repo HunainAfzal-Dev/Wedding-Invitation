@@ -21,7 +21,7 @@ export function UrduEventsSection({
   return (
     <section
       id="events"
-      className="py-10 sm:py-14 px-5 sm:px-10 border-t border-[#C9A86A]/15"
+      className="py-10 sm:py-14 px-6 sm:px-12 border-t border-[#C9A25B]/18"
     >
       <motion.div
         initial={{ opacity: 0, y: 16 }}

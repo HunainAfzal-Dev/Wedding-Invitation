@@ -28,7 +28,7 @@ export function MonogramCrest({
     >
       <svg
         viewBox="0 0 120 120"
-        className="absolute inset-0 h-full w-full text-[#C9A86A]"
+        className="absolute inset-0 h-full w-full text-[#C9A25B]"
         fill="none"
         aria-hidden="true"
       >

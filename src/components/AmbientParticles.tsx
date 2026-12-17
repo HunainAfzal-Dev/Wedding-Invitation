@@ -33,12 +33,12 @@ export function AmbientParticles() {
       className="pointer-events-none fixed inset-0 z-10 overflow-hidden"
       aria-hidden="true"
     >
-      {/* Slow-moving champagne gold ambient glow (GPU-composited transform) */}
+      {/* Slow-moving antique gold ambient glow */}
       <motion.div
         className="absolute -top-24 left-1/2 -translate-x-1/2 h-[340px] w-[340px] sm:h-[460px] sm:w-[460px] rounded-full will-change-transform"
         style={{
           background:
-            "radial-gradient(circle, rgba(201, 168, 106, 0.09) 0%, transparent 70%)",
+            "radial-gradient(circle, rgba(201, 162, 91, 0.085) 0%, transparent 70%)",
         }}
         animate={{
           y: [0, 28, 0],
@@ -56,7 +56,7 @@ export function AmbientParticles() {
         className="absolute bottom-10 -left-24 h-[280px] w-[280px] sm:h-[380px] sm:w-[380px] rounded-full will-change-transform"
         style={{
           background:
-            "radial-gradient(circle, rgba(201, 168, 106, 0.06) 0%, transparent 70%)",
+            "radial-gradient(circle, rgba(201, 162, 91, 0.055) 0%, transparent 70%)",
         }}
         animate={{
           x: [0, 24, 0],
@@ -74,13 +74,13 @@ export function AmbientParticles() {
       {PARTICLES.map((p) => (
         <motion.span
           key={p.id}
-          className="absolute rounded-full bg-[#C9A86A] will-change-transform"
+          className="absolute rounded-full bg-[#C9A25B] will-change-transform"
           style={{
             left: p.left,
             top: p.top,
             width: p.size,
             height: p.size,
-            boxShadow: "0 0 8px rgba(201, 168, 106, 0.45)",
+            boxShadow: "0 0 8px rgba(201, 162, 91, 0.42)",
           }}
           animate={{
             y: [-14, 16, -14],

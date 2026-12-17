@@ -19,9 +19,9 @@ export function UrduHeroSection({
   onChangeGuestName,
 }: UrduHeroSectionProps) {
   return (
-    <header className="relative pt-7 pb-12 sm:pt-10 sm:pb-16 px-5 sm:px-10">
+    <header className="relative pt-9 pb-12 sm:pt-12 sm:pb-16 px-6 sm:px-12">
       {/* Minimal Top Bar */}
-      <div className="flex items-center justify-between gap-4 pb-6 border-b border-[#C9A86A]/18">
+      <div className="flex items-center justify-between gap-3 pb-6 border-b border-[#C9A25B]/20">
         <span className="font-urdu-body text-sm sm:text-base font-semibold text-[#C9A86A]">
           {couple.monogram}
         </span>

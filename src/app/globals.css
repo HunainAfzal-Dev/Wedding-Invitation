@@ -1,17 +1,17 @@
 @import "tailwindcss";
 
 /*
- * Strict 4-Color Dark Luxury Palette:
- * 1. Deep Dark Background: #0D0B0A
- * 2. Rich Dark Surface:    #171412
- * 3. Champagne Gold:       #C9A86A
- * 4. Soft Ivory Text:      #F5EFE6
+ * Strict 4-Color Royal Dark Luxury Palette:
+ * 1. Deep Obsidian Backdrop: #0E0D0C
+ * 2. Elevated Card Surface:  #141210
+ * 3. Antique Gold Accent:    #C9A25B
+ * 4. Soft Ivory Text:        #F3EFE6
  */
 :root {
-  --bg-dark: #0d0b0a;
-  --surface-dark: #171412;
-  --gold-accent: #c9a86a;
-  --ivory-text: #f5efe6;
+  --bg-dark: #0e0d0c;
+  --surface-dark: #141210;
+  --gold-accent: #c9a25b;
+  --ivory-text: #f3efe6;
 
   --font-urdu-display: "Noto Nastaliq Urdu", "Amiri", Georgia, serif;
   --font-urdu-body: "Noto Naskh Arabic", "Amiri", Tahoma, sans-serif;
@@ -42,7 +42,7 @@
   }
 
   ::selection {
-    background-color: rgba(201, 168, 106, 0.28);
+    background-color: rgba(201, 162, 91, 0.28);
     color: var(--ivory-text);
   }
 }
@@ -61,28 +61,30 @@
   font-family: var(--font-ui), var(--font-urdu-body), sans-serif;
 }
 
-/* Subtle luxury card backdrop pattern using only champagne gold at low opacity */
+/* Deep obsidian outer canvas with faint warm antique-gold radial ambient glow */
 .card-backdrop-pattern {
-  background-color: #0d0b0a;
+  background-color: #0e0d0c;
   background-image:
     radial-gradient(
-      ellipse 80% 50% at 50% 0%,
-      rgba(201, 168, 106, 0.08),
+      ellipse 78% 48% at 50% 0%,
+      rgba(201, 162, 91, 0.085),
       transparent 70%
     ),
     radial-gradient(
       ellipse 70% 45% at 50% 100%,
-      rgba(201, 168, 106, 0.05),
+      rgba(201, 162, 91, 0.055),
       transparent 70%
     ),
-    radial-gradient(rgba(201, 168, 106, 0.06) 1px, transparent 1px);
+    radial-gradient(rgba(201, 162, 91, 0.05) 1px, transparent 1px);
   background-size: 100% 100%, 100% 100%, 28px 28px;
 }
 
+/* Handcrafted elevated dark card with double hairline gold aura & soft vignette */
 .luxury-card-frame {
-  background-color: #171412;
+  background-color: #141210;
   box-shadow:
-    0 30px 90px rgba(0, 0, 0, 0.85),
-    0 0 0 1px rgba(201, 168, 106, 0.24),
-    inset 0 0 80px rgba(13, 11, 10, 0.65);
+    0 32px 95px rgba(0, 0, 0, 0.88),
+    0 0 42px rgba(201, 162, 91, 0.06),
+    0 0 0 1px rgba(201, 162, 91, 0.34),
+    inset 0 0 90px rgba(14, 13, 12, 0.72);
 }
