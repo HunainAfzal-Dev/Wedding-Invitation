@@ -6,6 +6,9 @@ import {
   removeGuestVisit,
 } from "@/lib/server-store";
 
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
 export async function POST(request: NextRequest) {
   try {
     const body = (await request.json()) as { name?: string };

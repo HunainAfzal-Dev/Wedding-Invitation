@@ -1,9 +1,15 @@
 import { WeddingInvitationApp } from "@/components/guest/WeddingInvitationApp";
-import { readWeddingConfig, sanitizePublicConfig } from "@/lib/server-store";
+import { loadWeddingStore, sanitizePublicConfig } from "@/lib/server-store";
 
 export const dynamic = "force-dynamic";
+export const revalidate = 0;
 
 export default async function HomePage() {
-  const config = await readWeddingConfig();
-  return <WeddingInvitationApp initialConfig={sanitizePublicConfig(config)} />;
+  const store = await loadWeddingStore();
+  return (
+    <WeddingInvitationApp
+      initialConfig={sanitizePublicConfig(store.config)}
+      initialSource={store.source}
+    />
+  );
 }

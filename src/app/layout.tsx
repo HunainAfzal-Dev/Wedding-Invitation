@@ -3,8 +3,16 @@ import "./globals.css";
 import { MotionProvider } from "@/components/MotionProvider";
 
 export const metadata: Metadata = {
-  title: "شادی کا دعوت نامہ — عائشہ حبیب و محمد نبیل",
-  description: "ایک باوقار اور پُرخلوص ڈیجیٹل شادی کا دعوت نامہ",
+  title: "عاریش خان & زویا محمود (ن & ع) — شادی کا دعوت نامہ",
+  description:
+    "عاریش خان اور زویا محمود کی شادی کا دعوت نامہ • 5 – 7 October 2027 • مہر محمد بوٹا، ڈگری • آرائیں خاندان کی جانب سے پُرخلوص دعوت",
+  openGraph: {
+    title: "عاریش خان & زویا محمود (ن & ع) — شادی کا دعوت نامہ",
+    description:
+      "آرائیں خاندان کی جانب سے پُرخلوص دعوت • 5 – 7 October 2027 • ڈگری",
+    type: "website",
+    locale: "ur_PK",
+  },
 };
 
 export const viewport: Viewport = {

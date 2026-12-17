@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 export const ADMIN_COOKIE_NAME = "wedding_admin_session";
 
 const DEFAULT_USERNAME = process.env.ADMIN_USERNAME || "admin@wedding.pk";
-const DEFAULT_PASSWORD = process.env.ADMIN_PASSWORD || "ZoyaAarish@2027";
+const DEFAULT_PASSWORD = process.env.ADMIN_PASSWORD || "wedding@12345";
 const SESSION_SECRET =
   process.env.ADMIN_SESSION_SECRET || "luxury-urdu-wedding-secret-2027";
 

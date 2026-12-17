@@ -4,9 +4,18 @@ import { INITIAL_WEDDING_CONFIG } from "@/data/seed";
 import { GuestVisitEntry, WeddingConfig } from "@/types/wedding";
 
 const GUEST_NAME_KEY = "wedding_guest_name_v2";
-const PUBLIC_CACHE_KEY = "wedding_public_cache_v2";
+const PUBLIC_CACHE_KEY = "wedding_public_cache_v3";
 
 export type PublicWeddingConfig = Omit<WeddingConfig, "guests">;
+export type StorageSource = "database" | "memory" | "seed";
+export type PersistenceBackend = "supabase" | "ephemeral-memory";
+
+export interface AdminWeddingResponse extends WeddingConfig {
+  _meta?: {
+    source: StorageSource;
+    backend: PersistenceBackend;
+  };
+}
 
 function getDefaultPublicConfig(): PublicWeddingConfig {
   const { guests: _g, ...rest } = INITIAL_WEDDING_CONFIG;
@@ -28,14 +37,16 @@ export function setStoredGuestName(name: string): void {
   }
 }
 
-export function readPublicCache(): PublicWeddingConfig {
-  if (typeof window === "undefined") return getDefaultPublicConfig();
+export function readPublicCache(): PublicWeddingConfig | null {
+  if (typeof window === "undefined") return null;
   try {
     const raw = window.localStorage.getItem(PUBLIC_CACHE_KEY);
-    if (!raw) return getDefaultPublicConfig();
-    return JSON.parse(raw) as PublicWeddingConfig;
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as PublicWeddingConfig;
+    if (!parsed?.couple?.brideName) return null;
+    return parsed;
   } catch {
-    return getDefaultPublicConfig();
+    return null;
   }
 }
 
@@ -48,15 +59,30 @@ export function writePublicCache(data: PublicWeddingConfig): void {
   }
 }
 
+function hasSavedLocalEdits(cached: PublicWeddingConfig | null): boolean {
+  if (!cached) return false;
+  return cached.updatedAt !== INITIAL_WEDDING_CONFIG.updatedAt;
+}
+
 export async function fetchPublicWeddingConfig(): Promise<PublicWeddingConfig> {
+  const cached = readPublicCache();
   try {
     const res = await fetch("/api/wedding", { cache: "no-store" });
     if (!res.ok) throw new Error("Failed");
-    const data = (await res.json()) as PublicWeddingConfig;
+    const raw = (await res.json()) as PublicWeddingConfig & {
+      _source?: StorageSource;
+    };
+    const { _source, ...data } = raw;
+
+    // Seed data is strictly a fallback: never let server seed overwrite saved edits.
+    if (_source === "seed" && hasSavedLocalEdits(cached) && cached) {
+      return cached;
+    }
+
     writePublicCache(data);
     return data;
   } catch {
-    return readPublicCache();
+    return cached ?? getDefaultPublicConfig();
   }
 }
 
@@ -101,17 +127,36 @@ export async function logoutAdmin(): Promise<void> {
   await fetch("/api/auth/verify", { method: "DELETE" });
 }
 
-export async function fetchAdminWeddingConfig(): Promise<WeddingConfig> {
+export async function fetchAdminWeddingConfig(): Promise<AdminWeddingResponse> {
   const res = await fetch("/api/wedding?scope=admin", { cache: "no-store" });
   if (!res.ok) {
     throw new Error("Unauthorized or failed to load admin configuration");
   }
-  return (await res.json()) as WeddingConfig;
+  const data = (await res.json()) as AdminWeddingResponse;
+
+  // If running without external DB and server only has seed, preserve newer local edits if any
+  const cached = readPublicCache();
+  if (
+    data._meta?.source === "seed" &&
+    data._meta?.backend === "ephemeral-memory" &&
+    hasSavedLocalEdits(cached) &&
+    cached
+  ) {
+    return {
+      ...data,
+      couple: cached.couple,
+      story: cached.story,
+      events: cached.events,
+      updatedAt: cached.updatedAt,
+    };
+  }
+
+  return data;
 }
 
 export async function saveAdminWeddingConfig(
   next: Omit<WeddingConfig, "guests" | "updatedAt" | "version">
-): Promise<WeddingConfig> {
+): Promise<AdminWeddingResponse> {
   const res = await fetch("/api/wedding", {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
@@ -121,8 +166,8 @@ export async function saveAdminWeddingConfig(
     const err = (await res.json().catch(() => ({}))) as { error?: string };
     throw new Error(err.error ?? "Failed to save changes");
   }
-  const saved = (await res.json()) as WeddingConfig;
-  const { guests: _g, ...pub } = saved;
+  const saved = (await res.json()) as AdminWeddingResponse;
+  const { guests: _g, _meta: _m, ...pub } = saved;
   writePublicCache(pub);
   return saved;
 }

@@ -1,8 +1,10 @@
 "use client";
 
 import {
+  AlertTriangle,
   CalendarDays,
   Check,
+  Database,
   ExternalLink,
   HeartHandshake,
   Loader2,
@@ -11,10 +13,12 @@ import {
   Users,
 } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
   fetchAdminWeddingConfig,
   logoutAdmin,
+  PersistenceBackend,
   saveAdminWeddingConfig,
 } from "@/lib/wedding-service";
 import { WeddingConfig } from "@/types/wedding";
@@ -30,13 +34,17 @@ export function AdminPortal({
   initialAuthenticated,
   monogram,
   initialData,
+  initialBackend = "ephemeral-memory",
 }: {
   initialAuthenticated: boolean;
   monogram: string;
   initialData: WeddingConfig | null;
+  initialBackend?: PersistenceBackend;
 }) {
+  const router = useRouter();
   const [authenticated, setAuthenticated] = useState(initialAuthenticated);
   const [config, setConfig] = useState<WeddingConfig | null>(initialData);
+  const [backend, setBackend] = useState<PersistenceBackend>(initialBackend);
   const [loadingData, setLoadingData] = useState(false);
   const [activeTab, setActiveTab] = useState<AdminTab>("details");
   const [saving, setSaving] = useState(false);
@@ -44,19 +52,37 @@ export function AdminPortal({
   const [toast, setToast] = useState("");
 
   useEffect(() => {
-    if (!authenticated || config) return;
-    setLoadingData(true);
+    if (!authenticated) return;
+    let active = true;
+    if (!config) setLoadingData(true);
+
     fetchAdminWeddingConfig()
-      .then((data) => setConfig(data))
-      .catch(() => setAuthenticated(false))
-      .finally(() => setLoadingData(false));
-  }, [authenticated, config]);
+      .then((data) => {
+        if (!active) return;
+        const { _meta, ...cleanConfig } = data;
+        setConfig(cleanConfig);
+        if (_meta?.backend) {
+          setBackend(_meta.backend);
+        }
+      })
+      .catch(() => {
+        if (!active) return;
+        setAuthenticated(false);
+      })
+      .finally(() => {
+        if (active) setLoadingData(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [authenticated]);
 
   const showToast = (msg: string) => {
     setToast(msg);
     window.setTimeout(() => {
       setToast((curr) => (curr === msg ? "" : curr));
-    }, 3000);
+    }, 3400);
   };
 
   const handleSave = async () => {
@@ -68,9 +94,16 @@ export function AdminPortal({
         story: config.story,
         events: config.events,
       });
-      setConfig(saved);
+      const { _meta, ...cleanSaved } = saved;
+      setConfig(cleanSaved);
+      if (_meta?.backend) setBackend(_meta.backend);
       setDirty(false);
-      showToast("Changes saved.");
+      router.refresh();
+      showToast(
+        _meta?.backend === "supabase"
+          ? "Changes saved to Supabase."
+          : "Saved to browser & session memory (add Supabase env vars for global persistence)."
+      );
     } catch (err) {
       showToast(err instanceof Error ? err.message : "Save failed.");
     } finally {
@@ -125,6 +158,18 @@ export function AdminPortal({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <span
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#C9A86A]/30 bg-[#0D0B0A] px-3 py-1 text-[11px] text-[#C9A86A]"
+              title="Active Persistence Backend"
+            >
+              <Database className="h-3 w-3" />
+              <span>
+                {backend === "supabase"
+                  ? "Supabase Connected"
+                  : "Memory + Browser Cache"}
+              </span>
+            </span>
+
             {dirty && (
               <span className="rounded-full border border-[#C9A86A]/45 bg-[#0D0B0A] px-3 py-1 text-[11px] text-[#C9A86A]">
                 Unsaved changes
@@ -175,6 +220,21 @@ export function AdminPortal({
 
       {/* Content */}
       <div className="mx-auto max-w-5xl px-4 sm:px-6 py-7 space-y-6">
+        {backend === "ephemeral-memory" && (
+          <div className="rounded-2xl border border-[#C9A86A]/35 bg-[#171412] px-4 py-3 flex items-start gap-3 text-xs text-[#F5EFE6]/85">
+            <AlertTriangle className="h-4 w-4 text-[#C9A86A] shrink-0 mt-0.5" />
+            <p>
+              Serverless database environment variables are not configured yet.
+              Add{" "}
+              <code className="text-[#C9A86A]">SUPABASE_URL</code> and{" "}
+              <code className="text-[#C9A86A]">SUPABASE_SERVICE_ROLE_KEY</code>{" "}
+              in Vercel Project Settings (and run{" "}
+              <code className="text-[#C9A86A]">supabase/schema.sql</code>) so
+              edits persist globally across all guests and cold starts.
+            </p>
+          </div>
+        )}
+
         {/* Clean Tab Bar */}
         <nav
           aria-label="Admin sections"

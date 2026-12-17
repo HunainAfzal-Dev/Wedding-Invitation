@@ -1,9 +1,16 @@
 import { WeddingEvent } from "@/types/wedding";
 
+function resolveEndIso(isoStart: string, isoEnd: string): string {
+  if (isoEnd.trim()) return isoEnd;
+  const startDate = new Date(isoStart);
+  if (Number.isNaN(startDate.getTime())) return isoStart;
+  return new Date(startDate.getTime() + 3 * 60 * 60 * 1000).toISOString();
+}
+
 function toIcsTimestamp(isoString: string): string {
   const date = new Date(isoString);
   if (Number.isNaN(date.getTime())) {
-    return "20271023T133000Z";
+    return "20271006T070000Z";
   }
   return date.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
 }
@@ -21,7 +28,7 @@ export function buildGoogleCalendarUrl(
   monogram: string
 ): string {
   const start = toIcsTimestamp(event.isoStart);
-  const end = toIcsTimestamp(event.isoEnd);
+  const end = toIcsTimestamp(resolveEndIso(event.isoStart, event.isoEnd));
   const params = new URLSearchParams({
     action: "TEMPLATE",
     text: `${monogram} — ${event.title}`,
@@ -37,7 +44,7 @@ export function downloadEventIcs(
   monogram: string
 ): void {
   const start = toIcsTimestamp(event.isoStart);
-  const end = toIcsTimestamp(event.isoEnd);
+  const end = toIcsTimestamp(resolveEndIso(event.isoStart, event.isoEnd));
   const now = toIcsTimestamp(new Date().toISOString());
 
   const icsContent = [

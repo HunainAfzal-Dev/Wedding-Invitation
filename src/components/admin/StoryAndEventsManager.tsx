@@ -38,12 +38,12 @@ export function StoryAndEventsManager({
       {
         id: `event-${Date.now()}`,
         title: "نئی تقریب",
-        dateDisplay: "ہفتہ، ۲۳ اکتوبر ۲۰۲۷",
-        timeDisplay: "شام ۷:۰۰ بجے",
-        venueName: "لاہور",
-        mapUrl: "https://maps.google.com/?q=Lahore",
-        isoStart: "2027-10-23T19:00:00+05:00",
-        isoEnd: "2027-10-23T23:00:00+05:00",
+        dateDisplay: "بدھ، 6 جنوری 2027",
+        timeDisplay: "دوپہر 12:00 بجے",
+        venueName: "مہر محمد بوٹا، ڈگری",
+        mapUrl: "",
+        isoStart: "",
+        isoEnd: "",
       },
     ]);
   };

@@ -2,12 +2,15 @@
 
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useState } from "react";
+import { INITIAL_WEDDING_CONFIG } from "@/data/seed";
 import {
   fetchPublicWeddingConfig,
   getStoredGuestName,
   logGuestNameVisit,
   PublicWeddingConfig,
+  readPublicCache,
   setStoredGuestName,
+  StorageSource,
 } from "@/lib/wedding-service";
 import { AmbientParticles } from "../AmbientParticles";
 import { DraggableRopeReveal } from "./DraggableRopeReveal";
@@ -22,8 +25,10 @@ type FlowStage = "name-entry" | "rope-reveal" | "invitation";
 
 export function WeddingInvitationApp({
   initialConfig,
+  initialSource = "seed",
 }: {
   initialConfig: PublicWeddingConfig;
+  initialSource?: StorageSource;
 }) {
   const [config, setConfig] = useState<PublicWeddingConfig>(initialConfig);
   const [guestName, setGuestName] = useState<string>("");
@@ -36,12 +41,21 @@ export function WeddingInvitationApp({
       setGuestName(savedName);
       setStage("rope-reveal");
     }
+
+    // If SSR returned fallback seed while local browser holds saved edits, keep saved edits immediately
+    if (initialSource === "seed") {
+      const cached = readPublicCache();
+      if (cached && cached.updatedAt !== INITIAL_WEDDING_CONFIG.updatedAt) {
+        setConfig(cached);
+      }
+    }
+
     setHydrated(true);
 
     fetchPublicWeddingConfig()
       .then((fresh) => setConfig(fresh))
       .catch(() => {});
-  }, []);
+  }, [initialSource]);
 
   const handleNameSubmit = (enteredName: string) => {
     setGuestName(enteredName);

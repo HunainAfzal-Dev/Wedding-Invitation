@@ -1,24 +1,20 @@
-import { promises as fs } from "fs";
-import os from "os";
-import path from "path";
 import { INITIAL_WEDDING_CONFIG } from "@/data/seed";
 import { GuestVisitEntry, WeddingConfig } from "@/types/wedding";
 
-const KV_KEY = "wedding_invitation_config_v2";
+const SUPABASE_TABLE = "wedding_config";
+const CONFIG_ROW_ID = "main";
 
-const IS_SERVERLESS = Boolean(
-  process.env.VERCEL ||
-    process.env.VERCEL_ENV ||
-    process.env.AWS_LAMBDA_FUNCTION_NAME ||
-    process.env.NETLIFY
-);
+export type PersistenceBackend = "supabase" | "ephemeral-memory";
 
-const LOCAL_DATA_DIR = path.join(process.cwd(), "data");
-const LOCAL_STORE_PATH = path.join(LOCAL_DATA_DIR, "wedding-store.json");
-const TMP_STORE_PATH = path.join(os.tmpdir(), "wedding-store.json");
+export interface LoadedWeddingStore {
+  config: WeddingConfig;
+  source: "database" | "memory" | "seed";
+  backend: PersistenceBackend;
+}
 
 const globalForStore = globalThis as typeof globalThis & {
   __weddingConfigCache?: WeddingConfig;
+  __weddingConfigPersisted?: boolean;
 };
 
 function cloneSeed(): WeddingConfig {
@@ -49,104 +45,122 @@ export function sanitizePublicConfig(
   return publicData;
 }
 
-function getKvCredentials(): { url: string; token: string } | null {
+function getSupabaseConfig(): { url: string; key: string } | null {
   const url =
-    process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL || "";
-  const token =
-    process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || "";
-  if (!url || !token) return null;
-  return { url: url.replace(/\/+$/, ""), token };
+    process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || "";
+  const key =
+    process.env.SUPABASE_SERVICE_ROLE_KEY ||
+    process.env.SUPABASE_ANON_KEY ||
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
+    "";
+
+  if (!url.trim() || !key.trim()) return null;
+  return { url: url.replace(/\/+$/, ""), key: key.trim() };
 }
 
-async function readFromKv(): Promise<WeddingConfig | null> {
-  const kv = getKvCredentials();
-  if (!kv) return null;
+export function getPersistenceBackend(): PersistenceBackend {
+  return getSupabaseConfig() ? "supabase" : "ephemeral-memory";
+}
 
-  try {
-    const res = await fetch(`${kv.url}/get/${encodeURIComponent(KV_KEY)}`, {
-      headers: { Authorization: `Bearer ${kv.token}` },
-      cache: "no-store",
-    });
-    if (!res.ok) return null;
-    const data = (await res.json()) as { result?: string | Partial<WeddingConfig> | null };
-    if (!data.result) return null;
-    const parsed = (
-      typeof data.result === "string" ? JSON.parse(data.result) : data.result
-    ) as Partial<WeddingConfig>;
-    return normalizeConfig(parsed);
-  } catch {
+async function readFromSupabase(): Promise<WeddingConfig | null> {
+  const sb = getSupabaseConfig();
+  if (!sb) return null;
+
+  const endpoint = `${sb.url}/rest/v1/${SUPABASE_TABLE}?id=eq.${encodeURIComponent(
+    CONFIG_ROW_ID
+  )}&select=data&limit=1`;
+
+  const res = await fetch(endpoint, {
+    method: "GET",
+    headers: {
+      apikey: sb.key,
+      Authorization: `Bearer ${sb.key}`,
+      Accept: "application/json",
+    },
+    cache: "no-store",
+  });
+
+  if (!res.ok) {
+    const details = await res.text().catch(() => "");
+    throw new Error(`Supabase read failed (${res.status}): ${details}`);
+  }
+
+  const rows = (await res.json()) as Array<{ data?: Partial<WeddingConfig> }>;
+  if (!Array.isArray(rows) || rows.length === 0 || !rows[0]?.data) {
     return null;
   }
+
+  return normalizeConfig(rows[0].data);
 }
 
-async function writeToKv(config: WeddingConfig): Promise<void> {
-  const kv = getKvCredentials();
-  if (!kv) return;
+async function writeToSupabase(config: WeddingConfig): Promise<void> {
+  const sb = getSupabaseConfig();
+  if (!sb) return;
 
-  try {
-    await fetch(`${kv.url}/set/${encodeURIComponent(KV_KEY)}`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${kv.token}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(config),
-    });
-  } catch {
-    // Non-fatal fallback to warm memory / tmp store
+  const endpoint = `${sb.url}/rest/v1/${SUPABASE_TABLE}?on_conflict=id`;
+  const res = await fetch(endpoint, {
+    method: "POST",
+    headers: {
+      apikey: sb.key,
+      Authorization: `Bearer ${sb.key}`,
+      "Content-Type": "application/json",
+      Prefer: "resolution=merge-duplicates,return=representation",
+    },
+    body: JSON.stringify({
+      id: CONFIG_ROW_ID,
+      data: config,
+      updated_at: config.updatedAt,
+    }),
+  });
+
+  if (!res.ok) {
+    const details = await res.text().catch(() => "");
+    throw new Error(`Supabase save failed (${res.status}): ${details}`);
   }
 }
 
-async function readFromSafeFile(): Promise<WeddingConfig | null> {
-  const filePath = IS_SERVERLESS ? TMP_STORE_PATH : LOCAL_STORE_PATH;
-  try {
-    const raw = await fs.readFile(filePath, "utf-8");
-    const parsed = JSON.parse(raw) as Partial<WeddingConfig>;
-    return normalizeConfig(parsed);
-  } catch {
-    return null;
-  }
-}
+export async function loadWeddingStore(): Promise<LoadedWeddingStore> {
+  const backend = getPersistenceBackend();
 
-async function writeToSafeFile(config: WeddingConfig): Promise<void> {
-  try {
-    if (IS_SERVERLESS) {
-      // On serverless platforms (e.g. Vercel /var/task), only /tmp is writable.
-      await fs.writeFile(TMP_STORE_PATH, JSON.stringify(config, null, 2), "utf-8");
-      return;
+  if (backend === "supabase") {
+    try {
+      const dbConfig = await readFromSupabase();
+      if (dbConfig) {
+        globalForStore.__weddingConfigCache = dbConfig;
+        globalForStore.__weddingConfigPersisted = true;
+        return { config: dbConfig, source: "database", backend };
+      }
+      return { config: cloneSeed(), source: "seed", backend };
+    } catch (err) {
+      console.error("[server-store] Supabase read error:", err);
+      if (globalForStore.__weddingConfigCache) {
+        return {
+          config: globalForStore.__weddingConfigCache,
+          source: "memory",
+          backend,
+        };
+      }
+      return { config: cloneSeed(), source: "seed", backend };
     }
-
-    await fs.mkdir(LOCAL_DATA_DIR, { recursive: true });
-    await fs.writeFile(
-      LOCAL_STORE_PATH,
-      JSON.stringify(config, null, 2),
-      "utf-8"
-    );
-  } catch {
-    // Never crash if filesystem is read-only; in-memory / KV state remains valid.
   }
+
+  if (
+    globalForStore.__weddingConfigCache &&
+    globalForStore.__weddingConfigPersisted
+  ) {
+    return {
+      config: globalForStore.__weddingConfigCache,
+      source: "memory",
+      backend,
+    };
+  }
+
+  return { config: cloneSeed(), source: "seed", backend };
 }
 
 export async function readWeddingConfig(): Promise<WeddingConfig> {
-  const kvConfig = await readFromKv();
-  if (kvConfig) {
-    globalForStore.__weddingConfigCache = kvConfig;
-    return kvConfig;
-  }
-
-  if (globalForStore.__weddingConfigCache) {
-    return globalForStore.__weddingConfigCache;
-  }
-
-  const fileConfig = await readFromSafeFile();
-  if (fileConfig) {
-    globalForStore.__weddingConfigCache = fileConfig;
-    return fileConfig;
-  }
-
-  const seed = cloneSeed();
-  globalForStore.__weddingConfigCache = seed;
-  return seed;
+  const { config } = await loadWeddingStore();
+  return config;
 }
 
 export async function writeWeddingConfig(
@@ -158,8 +172,12 @@ export async function writeWeddingConfig(
     updatedAt: new Date().toISOString(),
   };
 
+  if (getPersistenceBackend() === "supabase") {
+    await writeToSupabase(stamped);
+  }
+
   globalForStore.__weddingConfigCache = stamped;
-  await Promise.all([writeToKv(stamped), writeToSafeFile(stamped)]);
+  globalForStore.__weddingConfigPersisted = true;
   return stamped;
 }
 
