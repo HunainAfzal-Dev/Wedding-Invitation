@@ -4,7 +4,7 @@ import { INITIAL_WEDDING_CONFIG } from "@/data/seed";
 import { GuestVisitEntry, WeddingConfig } from "@/types/wedding";
 
 const GUEST_NAME_KEY = "wedding_guest_name_v2";
-const PUBLIC_CACHE_KEY = "wedding_public_cache_v3";
+const PUBLIC_CACHE_KEY = "wedding_public_cache_v4";
 
 export type PublicWeddingConfig = Omit<WeddingConfig, "guests">;
 export type StorageSource = "database" | "memory" | "seed";

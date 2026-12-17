@@ -3,14 +3,14 @@ import { WeddingConfig } from "@/types/wedding";
 export const INITIAL_WEDDING_CONFIG: WeddingConfig = {
   version: 2,
   couple: {
-    brideName: "زویا محمود",
-    groomName: "عاریش خان",
-    monogram: "ن & ع",
+    brideName: "محمد نبیل",
+    groomName: "عائشہ حبیب",
+    monogram: "ع & ن",
     blessingLine: "بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيْمِ",
     parentsLine: "آرائیں خاندان کی جانب سے پُرخلوص دعوت",
     invitationText:
       "ہماری خوشیوں میں آپ کی شرکت اور دعائیں ہمارے نئے سفر کا سب سے خوبصورت تحفہ ہیں۔",
-    weddingDateDisplay: "5 – 7 October 2027",
+    weddingDateDisplay: "5 – 7 Jan 2027",
     mainVenue: "مہر محمد بوٹا",
     city: "ڈگری",
   },
@@ -73,5 +73,5 @@ export const INITIAL_WEDDING_CONFIG: WeddingConfig = {
     },
   ],
   guests: [],
-  updatedAt: "2026-12-17T14:00:00.000Z",
+  updatedAt: "2026-12-17T14:25:00.000Z",
 };
